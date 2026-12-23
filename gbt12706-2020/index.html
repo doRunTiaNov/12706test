@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GB/T 12706-2020 电缆标准值计算器</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%230f6091'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='white' font-family='Arial'>06</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="logo">
+      <span class="logo-top">GB/T</span>
+      <span class="logo-bottom">12706</span>
+    </div>
+    <div class="header-titles">
+      <h1>电缆标准值计算器</h1>
+      <p>额定电压 1 kV(Um=1.2 kV) ~ 35 kV(Um=40.5 kV) 挤包绝缘电力电缆及附件</p>
+    </div>
+    <div class="part-badges">
+      <span>12706.1</span><span>12706.2</span><span>12706.3</span><span>12706.4</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs-bar">
+  <div class="wrap tabs" id="tabs">
+    <button class="tab active" data-tab="calc">标准值计算</button>
+    <button class="tab" data-tab="data">标准数据表</button>
+    <button class="tab" data-tab="acc">12706.4 附件</button>
+    <button class="tab" data-tab="help">使用说明</button>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <!-- ==================== 标准值计算 ==================== -->
+  <section class="panel active" id="panel-calc">
+
+    <div class="card input-card">
+      <label class="field-label" for="specInput">输入电缆型号规格</label>
+      <div class="input-row">
+        <input id="specInput" type="text" spellcheck="false" autocomplete="off"
+               placeholder="例如：YJV 0.6/1 3×25+1×16">
+        <button id="calcBtn" class="btn-primary">计 算</button>
+      </div>
+      <p class="hint">
+        格式：<code>型号</code> + <code>电压等级</code> + <code>芯数×截面</code>（可带 <code>+副线芯</code>，也支持 <code>3×(1×240)</code> 分组写法）；
+        护套代号 <code>Q</code> = 铅套，型号末尾 <code>-T</code> / <code>-T16</code> = 带同心导体（同心导体标称截面 mm²）。
+        例如 <code>YJV22 8.7/15 3×240</code>、<code>VV 0.6/1 4×120+1×70</code>、<code>YJQ22 0.6/1 3×240</code>、<code>YJV-T16 0.6/1 3×240</code>
+      </p>
+      <div class="example-row">
+        <span class="example-label">快速示例</span>
+        <button class="chip" data-spec="YJV 0.6/1 3×25+1×16">YJV 0.6/1 3×25+1×16</button>
+        <button class="chip" data-spec="YJV22 0.6/1 4×120">YJV22 0.6/1 4×120</button>
+        <button class="chip" data-spec="VV 0.6/1 3×50+1×25">VV 0.6/1 3×50+1×25</button>
+        <button class="chip" data-spec="YJLV 1.8/3 3×95">YJLV 1.8/3 3×95</button>
+        <button class="chip" data-spec="YJV 8.7/15 3×240">YJV 8.7/15 3×240</button>
+        <button class="chip" data-spec="YJLV22 12/20 3×185">YJLV22 12/20 3×185</button>
+        <button class="chip" data-spec="YJV32 6/10 3×120">YJV32 6/10 3×120</button>
+        <button class="chip" data-spec="YJV 26/35 1×400">YJV 26/35 1×400</button>
+        <button class="chip" data-spec="YJQ22 0.6/1 3×240">YJQ22 0.6/1 3×240</button>
+        <button class="chip" data-spec="YJV-T16 0.6/1 3×240">YJV-T16 0.6/1 3×240</button>
+      </div>
+    </div>
+
+    <div id="result"></div>
+  </section>
+
+  <!-- ==================== 标准数据表 ==================== -->
+  <section class="panel" id="panel-data">
+    <div class="card">
+      <div class="card-head">
+        <h2>GB/T 12706-2020 标准数据表</h2>
+        <span class="muted">数据整理自标准正文表格，计算时自动引用</span>
+      </div>
+      <div class="subtabs" id="dataSubtabs">
+        <button class="subtab active" data-part="1">12706.1 · 1kV / 3kV</button>
+        <button class="subtab" data-part="2">12706.2 · 6kV ~ 30kV</button>
+        <button class="subtab" data-part="3">12706.3 · 35kV</button>
+        <button class="subtab" data-part="common">通用数据（附录A / GB/T 3956）</button>
+      </div>
+      <div id="dataTables"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 12706.4 附件 ==================== -->
+  <section class="panel" id="panel-acc">
+    <div class="card">
+      <div class="card-head">
+        <h2>GB/T 12706.4-2020 电缆附件</h2>
+        <span class="muted">额定电压 6 kV(Um=7.2 kV) ~ 35 kV(Um=40.5 kV) 电缆附件的试验要求</span>
+      </div>
+      <div id="accContent"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 使用说明 ==================== -->
+  <section class="panel" id="panel-help">
+    <div class="card">
+      <h2>使用说明</h2>
+
+      <h3>一、输入格式</h3>
+      <p>支持一条完整型号规格串，空格、<code>-</code>、<code>_</code> 均可作分隔符，<code>×</code>/<code>*</code>/<code>x</code> 均可表示乘号：</p>
+      <pre class="code-block">YJV 0.6/1 3×25+1×16
+YJV22-0.6/1-4×120
+VV 0.6/1 3×50+1×25
+YJLV22 8.7/15 3×240
+YJLV 26/35 1×400</pre>
+
+      <h3>二、型号代号含义</h3>
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead><tr><th>位置</th><th>字母 / 数字</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr><td>前缀</td><td>ZA / ZB / ZC、ZR、NH、WDZ、WDZN、FS</td><td>阻燃 A/B/C 类、阻燃（旧）、耐火、低烟无卤阻燃、低烟无卤耐火、防鼠防蚁等特性代号</td></tr>
+            <tr><td>绝缘</td><td>YJ / V / Y</td><td>交联聚乙烯（XLPE）/ 聚氯乙烯（PVC）/ 聚乙烯（PE）</td></tr>
+            <tr><td>导体</td><td>L / 无 L</td><td>铝导体 / 铜导体</td></tr>
+            <tr><td>护套</td><td>V / Y / Q</td><td>聚氯乙烯护套 / 聚乙烯护套 / 铅套</td></tr>
+            <tr><td>铠装</td><td>2 / 3 / 4</td><td>双钢带铠装 / 细钢丝铠装 / 粗钢丝铠装</td></tr>
+            <tr><td>外护层</td><td>2 / 3</td><td>聚氯乙烯外护套 / 聚乙烯外护套</td></tr>
+            <tr><td>同心导体（后缀）</td><td>-T / -T16 / -T(16)</td><td>带同心导体，数字为同心导体标称截面 mm²；不写截面时按主芯截面一半取表 A.3 规格</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted">示例：<code>YJV22</code> = 铜导体 · 交联聚乙烯绝缘 · 聚氯乙烯护套 · 双钢带铠装 · 聚氯乙烯外护套；<code>YJQ22</code> = 交联聚乙烯绝缘 · 铅套 · 双钢带铠装 · 聚氯乙烯外护套；<code>YJV-T16</code> = 交联聚乙烯绝缘 · 聚氯乙烯护套 · 同心导体 16 mm²。</p>
+
+      <h3>三、计算内容（假定值计算方法，标准附录 A）</h3>
+      <ol class="formula-list">
+        <li><b>导体假定直径</b>　dL = 1.13 × √S　（S 为导体标称截面积，mm²）</li>
+        <li><b>绝缘线芯假定直径</b>　D_c = dL + 2t　（中压电缆另加导体屏蔽、绝缘屏蔽、金属屏蔽的假定厚度）；不等截面时各副芯按自身截面查绝缘厚度，分别得 D_c1（主芯）、D_c2、D_c3…</li>
+        <li><b>缆芯假定直径</b>　等截面 D_f = k × D_c；不等截面 D_f = k × (n₁·D_c1 + n₂·D_c2 + …) / N（N 为总芯数）　成缆系数 k：1 芯 1.00、2 芯 2.00、3 芯 2.16、4 芯 2.42、5 芯 2.70，均按总芯数取值</li>
+        <li><b>同心导体</b>　按标称截面查附录 A 表 A.3 得直径增加值；单芯计入 D_c，多芯包覆在内衬层外</li>
+        <li><b>内衬层（A.2.4）</b>　D_B = D_f + 2 t_B；t_B = 0.4 mm（D_f ≤ 40 mm）、0.6 mm（D_f > 40 mm）。多芯电缆无论有无内衬层（挤包或绕包）、单芯电缆无论挤包还是绕包内衬层均计入</li>
+        <li><b>铅套</b>　t_pb = 0.03 D + 0.7，修约到 0.1 mm 且不小于 1.2 mm（D 为铅套前假定直径，第 11 章）</li>
+        <li><b>包带垫层（A.2.8）</b>　铅套电缆在铠装 / 外护套下：D_Lb = D_Ulb + 2 t_Lb，t_Lb = 1.5 mm（12.3.4）</li>
+        <li><b>附加垫层（A.2.9）</b>　金属带铠装电缆（加在内衬层外）：附加垫层下假定直径 > 29.0 mm 时，假定直径 +1.0 mm（表 A.4）</li>
+        <li><b>铠装前假定直径 D_A</b>　内衬层外依次叠加铅套、包带垫层、附加垫层、同心导体后的假定直径</li>
+        <li><b>铠装与铠装后假定直径 D_x</b>　钢带厚度 t_A / 钢丝直径 d_w 按 D_A 查表；双钢带 D_x = D_A + 4 t_A，金属丝 D_x = D_A + 2 t_A + 2 t_w（t_w 为反向螺旋扎带厚度，仅 > 0.3 mm 时计入）</li>
+        <li><b>外护套（13.3）</b>　t_s = 0.035 D_os + 1.0（D_os 为挤包护套前电缆的假定直径），修约到 0.1 mm；计算值 < 1.4 mm（单芯）取 1.4 mm，< 1.8 mm（多芯）取 1.8 mm；所有电缆均有外护套（13.1）</li>
+        <li><b>电缆假定外径</b>　Dₑ = D_os + 2 t_s</li>
+      </ol>
+
+      <h3>四、最薄点要求</h3>
+      <ul class="plain-list">
+        <li>绝缘最薄点：不小于标称厚度的 <b>90% − 0.1 mm</b></li>
+        <li>护套最薄点（无铠装）：不小于标称厚度的 <b>85% − 0.1 mm</b></li>
+        <li>护套最薄点（有铠装）：不小于标称厚度的 <b>80% − 0.2 mm</b></li>
+        <li>铅套最薄点：不小于标称厚度的 <b>95% − 0.1 mm</b></li>
+      </ul>
+
+      <h3>五、电压等级与适用部分</h3>
+      <div class="table-wrap">
+        <table class="tbl">
+          <thead><tr><th>标准部分</th><th>额定电压 U₀/U (kV)</th><th>最高电压 Um (kV)</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2">GB/T 12706.1-2020</td><td>0.6/1</td><td>1.2</td></tr>
+            <tr><td>1.8/3</td><td>3.6</td></tr>
+            <tr><td rowspan="5">GB/T 12706.2-2020</td><td>3.6/6</td><td>7.2</td></tr>
+            <tr><td>6/10</td><td>12</td></tr>
+            <tr><td>8.7/15</td><td>17.5</td></tr>
+            <tr><td>12/20</td><td>24</td></tr>
+            <tr><td>18/30</td><td>36</td></tr>
+            <tr><td rowspan="2">GB/T 12706.3-2020</td><td>21/35</td><td>40.5</td></tr>
+            <tr><td>26/35</td><td>40.5</td></tr>
+            <tr><td>GB/T 12706.4-2020</td><td colspan="2">上述 6 kV ~ 35 kV 电缆用附件的试验要求</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>六、说明与免责声明</h3>
+      <ul class="plain-list">
+        <li>本工具为<b>辅助速算工具</b>，计算结果由标准表格与附录 A 假定值公式推得，用于选型、报价、工艺预估等参考场景。</li>
+        <li>中压电缆的导体屏蔽、绝缘屏蔽、金属屏蔽假定厚度（默认 0.8 / 0.8 / 0.2 mm）与钢丝铠装电缆的反向螺旋扎带厚度（默认 0，≤ 0.3 mm 不计入）为可调参数，可在结果区「高级参数」中实时调整。</li>
+        <li>同心导体后缀 <code>-T</code><code>-T16</code> 为便于输入采用的常用写法（标准未强制规定型号字母）；铅套代号按行业通用的 <code>Q</code> 识别，如与贵司型号命名不同请以实际为准。</li>
+        <li>重量估算采用铜 8.89、铝 2.70、铅 11.34 g/cm³ 计算，仅作参考。</li>
+        <li>正式生产、出厂检验与验收判定，请以 <b>GB/T 12706-2020 标准正文</b>及具备资质的检测机构报告为准。</li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    GB/T 12706-2020 电缆标准值计算器 · 纯前端本地运行，数据不上传
+  </div>
+</footer>
+
+<script src="js/data-core.js"></script>
+<script src="js/data-part1.js"></script>
+<script src="js/data-part2.js"></script>
+<script src="js/data-part3.js"></script>
+<script src="js/data-part4.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
