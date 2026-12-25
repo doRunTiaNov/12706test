@@ -151,6 +151,15 @@ main{flex:1;padding:26px 20px 40px}
 .layers-table{min-width:640px}
 .layers-table th{top:0}
 
+/* 计算过程表：符号公式列 / 数值代入列 */
+.steps-table{min-width:900px}
+.steps-table td.mono{
+  font-family:ui-monospace,Consolas,"Courier New",monospace;
+  font-size:12.5px;white-space:normal;word-break:break-word;color:#334155;
+}
+.steps-table td:nth-child(3){min-width:190px}
+.steps-table td:nth-child(4){min-width:150px}
+
 .summary-table{min-width:420px;margin-top:16px}
 .summary-table td:first-child{color:var(--muted)}
 .summary-table .big{font-size:16px;font-weight:700;color:var(--teal)}

@@ -168,7 +168,8 @@
       <tr>
         <td class="num">${i + 1}</td>
         <td>${s.name}</td>
-        <td class="num" style="font-family:ui-monospace,Consolas,monospace">${escapeHtml(s.formula)}</td>
+        <td class="mono">${escapeHtml(s.expr || "—")}</td>
+        <td class="num mono">${escapeHtml(s.formula)}</td>
         <td class="num"><b>${fmt(s.value, 2)}</b></td>
         <td>${escapeHtml(s.note || "")}</td>
       </tr>`).join("");
@@ -180,9 +181,9 @@
           <span class="muted">单位：mm</span>
         </div>
         <div class="layers-wrap">
-          <table class="tbl layers-table">
+          <table class="tbl layers-table steps-table">
             <thead>
-              <tr><th>#</th><th>项目</th><th>计算式 / 查表依据</th><th>数值 (mm)</th><th>备注</th></tr>
+              <tr><th>#</th><th>项目</th><th>计算公式（符号）</th><th>数值代入</th><th>数值 (mm)</th><th>备注</th></tr>
             </thead>
             <tbody>${stepRows}</tbody>
           </table>

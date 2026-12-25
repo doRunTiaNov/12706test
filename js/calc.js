@@ -126,22 +126,24 @@ GBT.calc = function (parsed, overrides) {
 
   steps.push({
     name: "导体假定直径 dL",
+    expr: "dL = 1.13 × √S",
     formula: `dL = 1.13 × √${maxSection}`,
     value: mainCore.dL,
-    note: (model.conductor === "Al" ? "铝导体" : "铜导体") + `，初始直径 ${GBT.round(dia, 2)} mm`
+    note: (model.conductor === "Al" ? "铝导体" : "铜导体") + `，S = ${maxSection} mm²，初始直径 ${GBT.round(dia, 2)} mm`
   });
   layers.push({ name: "导体", thickness: null, diameter: dia, note: `${model.conductor === "Al" ? "铝" : "铜"} ${maxSection} mm²` });
 
   if (tCondScreen > 0) {
     dia += 2 * tCondScreen;
-    steps.push({ name: "导体屏蔽厚度", formula: `+2 × ${tCondScreen}`, value: tCondScreen, note: `导体屏蔽后假定直径 ${GBT.round(dia, 2)} mm` });
+    steps.push({ name: "导体屏蔽厚度", expr: "D = dL + 2t_导屏", formula: `${GBT.round(dia - 2 * tCondScreen, 2)} + 2 × ${tCondScreen} = ${GBT.round(dia, 2)}`, value: tCondScreen, note: `导体屏蔽后假定直径 ${GBT.round(dia, 2)} mm` });
     layers.push({ name: "导体屏蔽", thickness: tCondScreen, diameter: dia, note: "半导电层（假定厚度）" });
   }
   if (insT > 0) {
     dia += 2 * insT;
     steps.push({
       name: "绝缘标称厚度 t",
-      formula: `${voltage.u} kV · ${insType} · ${insEntry.label} mm² → 查表`,
+      expr: "D = D_前 + 2t（t 按附录 A 表查取）",
+      formula: `${voltage.u} kV · ${insType} · ${insEntry.label} mm² → t = ${insT}；${GBT.round(dia - 2 * insT, 2)} + 2 × ${insT} = ${GBT.round(dia, 2)}`,
       value: insT,
       note: `最薄点 ≥ ${GBT.round(GBT.minInsulation(insT), 2)} mm；绝缘后假定直径 ${GBT.round(dia, 2)} mm`
     });
@@ -149,12 +151,12 @@ GBT.calc = function (parsed, overrides) {
   }
   if (tInsScreen > 0) {
     dia += 2 * tInsScreen;
-    steps.push({ name: "绝缘屏蔽厚度", formula: `+2 × ${tInsScreen}`, value: tInsScreen, note: `绝缘屏蔽后假定直径 ${GBT.round(dia, 2)} mm` });
+    steps.push({ name: "绝缘屏蔽厚度", expr: "D = D_前 + 2t_绝屏", formula: `${GBT.round(dia - 2 * tInsScreen, 2)} + 2 × ${tInsScreen} = ${GBT.round(dia, 2)}`, value: tInsScreen, note: `绝缘屏蔽后假定直径 ${GBT.round(dia, 2)} mm` });
     layers.push({ name: "绝缘屏蔽", thickness: tInsScreen, diameter: dia, note: "半导电层（假定厚度）" });
   }
   if (tMetalScreen > 0) {
     dia += 2 * tMetalScreen;
-    steps.push({ name: "金属屏蔽厚度", formula: `+2 × ${tMetalScreen}`, value: tMetalScreen, note: `金属屏蔽后假定直径 ${GBT.round(dia, 2)} mm` });
+    steps.push({ name: "金属屏蔽厚度", expr: "D = D_前 + 2t_金屏", formula: `${GBT.round(dia - 2 * tMetalScreen, 2)} + 2 × ${tMetalScreen} = ${GBT.round(dia, 2)}`, value: tMetalScreen, note: `金属屏蔽后假定直径 ${GBT.round(dia, 2)} mm` });
     layers.push({ name: "金属屏蔽", thickness: tMetalScreen, diameter: dia, note: "铜带 / 铜丝屏蔽（假定厚度）" });
   }
 
@@ -171,6 +173,7 @@ GBT.calc = function (parsed, overrides) {
     cumParts.push(conc.increase);
     steps.push({
       name: `同心导体（${conc.section} mm²）`,
+      expr: "表 A.3：D = D_前 + A（A 按标称截面查表）",
       formula: `查表 A.3 → +${conc.increase} mm`,
       value: conc.increase,
       note: `单芯：包覆在绝缘上；同心导体后假定直径 ${GBT.round(dia, 2)} mm；铜重 ≈ ${conc.weight.toFixed(3)} kg/m`
@@ -180,6 +183,7 @@ GBT.calc = function (parsed, overrides) {
 
   steps.push({
     name: multiSection ? "主绝缘线芯假定直径 D_c1" : "绝缘线芯假定直径 D_c",
+    expr: "D_c = dL + 2t_导屏 + 2t_绝 + 2t_绝屏 + 2t_金屏（单芯含同心导体 A）",
     formula: cumParts.map(x => GBT.round(x, 2)).join(" + "),
     value: mainCore.coreDiameter,
     note: multiSection
@@ -198,6 +202,7 @@ GBT.calc = function (parsed, overrides) {
     ].filter(x => x != null);
     steps.push({
       name: `副绝缘线芯假定直径 ${g.coreTag}`,
+      expr: "D_ci = dL_i + 2t_导屏 + 2t_绝,i + 2t_绝屏 + 2t_金屏",
       formula: parts.map(x => GBT.round(x, 2)).join(" + "),
       value: g.coreDiameter,
       note: `副芯 ${g.count}×${g.section} mm²，绝缘标称厚度 ${GBT.round(g.insT, 2)} mm（截面段 ${g.insLabel}）`
@@ -205,20 +210,24 @@ GBT.calc = function (parsed, overrides) {
   });
 
   // 缆芯假定直径：等截面 D_f = k×D_c；不等截面 D_f = k·Σ(n_i·D_ci)/N
-  let laidFormula, laidNote;
+  let laidFormula, laidExpr, laidNote;
   if (single) {
     laidFormula = "D_c（单芯）";
+    laidExpr = "D_f = D_c（单芯，k = 1）";
     laidNote = "单芯电缆，k = 1";
   } else if (multiSection) {
+    laidExpr = "D_f = k × Σ(n_i·D_ci) / N（不等截面，按芯数加权）";
     laidFormula = `k × (${orderedGroups.map(g => `${g.count}×${g.coreTag}`).join(" + ")}) / ${totalCores}`
       + ` = ${k} × (${orderedGroups.map(g => `${g.count}×${GBT.round(g.coreDiameter, 2)}`).join(" + ")}) / ${totalCores}`;
     laidNote = `不等截面 ${totalCores} 芯：成缆系数 k = ${k} 按总芯数取值，按芯数加权平均线芯假定直径`;
   } else {
+    laidExpr = "D_f = k × D_c";
     laidFormula = `k × D_c = ${k} × ${GBT.round(mainCore.coreDiameter, 2)}`;
     laidNote = `${totalCores} 芯等截面成缆，k = ${k}`;
   }
   steps.push({
     name: "缆芯假定直径 D_f",
+    expr: laidExpr,
     formula: laidFormula,
     value: laidDiameter,
     note: laidNote
@@ -231,7 +240,8 @@ GBT.calc = function (parsed, overrides) {
   const diameterB = GBT.round(dia + 2 * beddingT, 1);   // 内衬层假定直径 D_B
   steps.push({
     name: "内衬层厚度 t_B（A.2.4）",
-    formula: `D_f = ${GBT.round(dia, 1)} ${dia > GBT.BEDDING.dLimit ? ">" : "≤"} 40 → t_B = ${beddingT}`,
+    expr: "D_B = D_f + 2t_B；t_B = 0.4（D_f ≤ 40）/ 0.6（D_f > 40）",
+    formula: `D_f = ${GBT.round(dia, 1)} ${dia > GBT.BEDDING.dLimit ? ">" : "≤"} 40 → t_B = ${beddingT}；D_B = ${GBT.round(dia, 1)} + 2 × ${beddingT} = ${diameterB}`,
     value: beddingT,
     note: `多芯（无论有无内衬层、挤包或绕包）与单芯（无论挤包或绕包）均计；D_B = D_f + 2 t_B = ${diameterB} mm`
   });
@@ -248,6 +258,7 @@ GBT.calc = function (parsed, overrides) {
     dia = GBT.round(dia + conc.increase, 1);
     steps.push({
       name: `同心导体（${conc.section} mm²）`,
+      expr: "表 A.3：D = D_前 + A（A 按标称截面查表）",
       formula: `查表 A.3 → +${conc.increase} mm`,
       value: conc.increase,
       note: `多芯：包覆在内衬层外；同心导体后假定直径 ${GBT.round(dia, 2)} mm；铜重 ≈ ${conc.weight.toFixed(3)} kg/m`
@@ -270,6 +281,7 @@ GBT.calc = function (parsed, overrides) {
     };
     steps.push({
       name: "铅套标称厚度 t_pb",
+      expr: "t_pb = 0.03D + 0.7（修约 0.1，且 ≥ 1.2）",
       formula: `0.03 × ${GBT.round(dia, 1)} + 0.7 = ${GBT.round(ls.raw, 2)} → 修约 ${GBT.round(ls.raw, 1)}，且 ≥ 1.2`,
       value: ls.thickness,
       note: `第 11 章；最薄点 ≥ 0.95t − 0.1 = ${GBT.round(minLeadT, 2)} mm；铅套后假定直径 ${GBT.round(dia + 2 * ls.thickness, 2)} mm；铅重 ≈ ${leadWt.toFixed(3)} kg/m`
@@ -285,7 +297,8 @@ GBT.calc = function (parsed, overrides) {
     dia = GBT.round(dia + 2 * tapeBeddingT, 1);
     steps.push({
       name: "包带垫层（A.2.8 / 12.3.4）",
-      formula: `t_Lb = 1.5 mm；D_Lb = 铅套后直径 + 2 t_Lb`,
+      expr: "D_Lb = D_Ulb + 2t_Lb；t_Lb = 1.5",
+      formula: `t_Lb = 1.5 mm；D_Lb = 铅套后直径 ${GBT.round(dia - 2 * tapeBeddingT, 1)} + 2 × ${tapeBeddingT} = ${GBT.round(dia, 1)}`,
       value: tapeBeddingT,
       note: `铅套电缆在铠装或外护套下施加包带垫层；包带垫层后假定直径 ${GBT.round(dia, 1)} mm`
     });
@@ -306,7 +319,8 @@ GBT.calc = function (parsed, overrides) {
       extraBeddingT = GBT.EXTRA_BEDDING.add;
       steps.push({
         name: "附加垫层（A.2.9）",
-        formula: `附加垫层下假定直径 ${GBT.round(dia, 1)} > 29.0 → 假定直径 +1.0 mm`,
+        expr: "附加垫层下假定直径 > 29.0 时，D = D + 1.0（金属带铠装）",
+        formula: `附加垫层下假定直径 ${GBT.round(dia, 1)} > 29.0 → 假定直径 +1.0 mm；${GBT.round(dia, 1)} + 1.0 = ${GBT.round(dia + extraBeddingT, 1)}`,
         value: extraBeddingT,
         note: `金属带铠装电缆（加在内衬层外）；附加垫层后假定直径 ${GBT.round(dia + extraBeddingT, 1)} mm`
       });
@@ -318,6 +332,7 @@ GBT.calc = function (parsed, overrides) {
     diameterA = beforeArmor;
     steps.push({
       name: "铠装前假定直径 D_A",
+      expr: "D_A = 铠装前各层（内衬层 / 铅套 / 包带垫层 / 附加垫层 / 同心导体）逐层累加后的假定直径",
       formula: `D_A = ${GBT.round(beforeArmor, 1)}`,
       value: beforeArmor,
       note: `D_A = 内衬层假定直径 D_B${leadSheathed ? "→ 铅套 → 包带垫层" : ""}${extraBeddingT ? " → 附加垫层" : ""}${!single && conc ? " → 同心导体" : ""}`
@@ -342,9 +357,12 @@ GBT.calc = function (parsed, overrides) {
     diameterX = dia;
     steps.push({
       name: armorType === "钢带" ? "双钢带铠装（带厚 t_A）" : "钢丝铠装（钢丝直径 d_w）",
+      expr: armorType === "钢带"
+        ? "D_x = D_A + 4t_A（t_A 按 D_A 查表）"
+        : "D_x = D_A + 2d_w + 2t_w（t_w ≤ 0.3 不计）",
       formula: armorType === "钢带"
-        ? `t_A 按 D_A 查表 = ${armorT} mm；D_x = D_A + 4 t_A = ${GBT.round(beforeArmor, 1)} + 4 × ${armorT}`
-        : `d_w 按 D_A 查表 = ${armorT} mm；D_x = D_A + 2 d_w${reverseTapeT ? " + 2 t_w" : ""} = ${GBT.round(beforeArmor, 1)} + 2 × ${armorT}${reverseTapeT ? " + 2 × " + reverseTapeT : ""}`,
+        ? `t_A 按 D_A 查表 = ${armorT} mm；D_x = D_A + 4 t_A = ${GBT.round(beforeArmor, 1)} + 4 × ${armorT} = ${GBT.round(dia, 1)}`
+        : `d_w 按 D_A 查表 = ${armorT} mm；D_x = D_A + 2 d_w${reverseTapeT ? " + 2 t_w" : ""} = ${GBT.round(beforeArmor, 1)} + 2 × ${armorT}${reverseTapeT ? " + 2 × " + reverseTapeT : ""} = ${GBT.round(dia, 1)}`,
       value: armorT,
       note: `铠装后假定直径 D_x = ${GBT.round(dia, 1)} mm${reverseTapeT ? `（含反向扎带 2t_w = ${GBT.round(2 * reverseTapeT, 1)} mm）` : ""}`
     });
@@ -359,6 +377,7 @@ GBT.calc = function (parsed, overrides) {
   const minSheathT = armored ? GBT.minSheathArmored(sheathT) : GBT.minSheathUnarmored(sheathT);
   steps.push({
     name: "外护套标称厚度 t_s（13.3）",
+    expr: "t_s = 0.035D_os + 1.0（修约 0.1；单芯 < 1.4 取 1.4，多芯 < 1.8 取 1.8）",
     formula: `t_s = 0.035 × D_os + 1.0 = 0.035 × ${GBT.round(beforeSheath, 1)} + 1.0 = ${GBT.round(sheathRaw, 2)} → 修约 ${GBT.round(sheathRaw, 1)}；${single ? "单芯" : "多芯"}计算值 < ${sheathFloor} 时取 ${sheathFloor}`,
     value: sheathT,
     note: `${armored ? "有铠装 0.8t−0.2" : "无铠装 0.85t−0.1"} → 最薄点 ≥ ${GBT.round(minSheathT, 2)} mm；护套后假定直径 ${GBT.round(beforeSheath + 2 * sheathT, 1)} mm`
@@ -369,6 +388,7 @@ GBT.calc = function (parsed, overrides) {
   const assumedOD = dia;
   steps.push({
     name: "电缆假定外径 Dₑ",
+    expr: "Dₑ = D_os + 2t_s",
     formula: `Dₑ = D_os + 2 t_s = ${GBT.round(beforeSheath, 1)} + 2 × ${sheathT}`,
     value: assumedOD,
     note: `D_os 为挤包护套前电缆的假定直径（${armored ? "铠装后 D_x" : leadSheathed ? "铅套 + 包带垫层后" : "内衬层后 D_B"}）`
